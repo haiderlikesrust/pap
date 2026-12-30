@@ -65,7 +65,7 @@ export function ShareCard({ position: p, name, pfp }: { position: Position; name
   const blob = () => new Promise<Blob>((ok, no) => canvas.current!.toBlob((b) => (b ? ok(b) : no(new Error("The image couldn't be made."))), "image/png"));
   const download = async () => { const url = URL.createObjectURL(await blob()), a = document.createElement("a"); a.href = url; a.download = `papermint-${p.market.toLowerCase()}-${p.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
   const copy = async () => { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob() })]); setNote("Card copied. Paste it anywhere."); } catch { setNote("This browser can't copy images. Download it instead."); } };
-  const gain = p.pnl ?? 0, post = `${p.payoutUsd > 0 ? `Won ${money(p.payoutUsd)} ${demo ? "(simulated, demo mode)" : "in SOL"}` : Math.abs(gain) < 0.005 ? "Broke even" : gain > 0 ? `Up ${usd(gain)} on paper` : `Lost ${usd(-gain)} of paper money and $0 of real money`} on a ${p.leverage}x ${p.market} ${p.side} on Papermint`;
+  const gain = p.pnl ?? 0, post = `${p.payoutUsd > 0 ? `Earned ${money(p.payoutUsd)} ${demo ? "(simulated, demo mode)" : "in SOL"}` : Math.abs(gain) < 0.005 ? "Broke even" : gain > 0 ? `Up ${usd(gain)} on paper` : `Lost ${usd(-gain)} of paper money and $0 of real money`} on a ${p.leverage}x ${p.market} ${p.side} on Papermint`;
   return (
     <dialog ref={dlg} className="share" onClose={() => set({ card: null })} onClick={(e) => { if (e.target === dlg.current) close(); }} aria-labelledby="sh">
       <div className="dlg"><div className="dlg-h"><h2 id="sh">Share this trade</h2><button className="btn small" onClick={close}>Close</button></div>

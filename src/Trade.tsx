@@ -70,7 +70,7 @@ function Ticket({ market, connect }: { market: Market; connect: () => void }) {
       <label className="field"><span>Leverage <b className="num">{L}x</b></span><input type="range" min={1} max={market.maxLeverage} value={L} onChange={(e) => setLev(+e.target.value)} /></label>
       <dl className="facts num">
         <div><dt>Position size</dt><dd>{usd(size, 0)}</dd></div>
-        <div><dt>Most you can win</dt><dd className="up">{usd(side === "short" ? Math.min(room, size) : room)}</dd></div>
+        <div><dt>Most you can earn</dt><dd className="up">{usd(side === "short" ? Math.min(room, size) : room)}</dd></div>
         <div><dt>Hits the cap at</dt><dd>{px && size && move < 100 ? `${price(px * (1 + (d * move) / 100))} (${d > 0 ? "+" : "-"}${move.toFixed(2)}%)` : "–"}</dd></div>
         <div><dt>Liquidated at</dt><dd>{px ? price(px * (1 - d / L)) : "–"}</dd></div>
       </dl>
@@ -118,7 +118,7 @@ function Desk() {
 
 function Wins() {
   const wins = useStore((s) => s.wins);
-  return <section className="card wins"><h2>Latest payouts</h2>{wins.length ? <ul>{wins.slice(0, 8).map((w) => <li key={w.id}><Who wallet={w.wallet} name={w.name} pfp={w.pfp} /><span className="muted">{w.market} {w.leverage}x</span><b className="num up">{money(w.usd)}</b></li>)}</ul> : <p className="empty">The first win of the day will show up here.</p>}<Link to="/pool" className="more">See the pool</Link></section>;
+  return <section className="card wins"><h2>Latest payouts</h2>{wins.length ? <ul>{wins.slice(0, 8).map((w) => <li key={w.id}><Who wallet={w.wallet} name={w.name} pfp={w.pfp} /><span className="muted">{w.market} {w.leverage}x</span><b className="num up">{money(w.usd)}</b></li>)}</ul> : <p className="empty">The first payout of the day will show up here.</p>}<Link to="/pool" className="more">See the pool</Link></section>;
 }
 
 export function Trade({ id, connect }: { id: string; connect: () => void }) {

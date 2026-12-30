@@ -75,7 +75,7 @@ function Blips({ market, step, locate }: { market: string; step: number; locate:
     f = requestAnimationFrame(place); return () => cancelAnimationFrame(f);
   }, [rows, step]);
   return <div className="blips" ref={layer}>{rows.map((r) => <button key={r.id} className={`blip ${r.side} ${r.open ? "live" : ""}`} style={{ display: "none" }} onClick={() => go(`/u/${r.wallet}`)} aria-label={`${who(r)}, ${r.side} ${r.leverage}x at ${fmt(r.entry)}`}>
-    <img src={pfpUrl(r.wallet, r.pfp)} alt="" width="26" height="26" /><span className="tip"><b>{r.wallet === me ? "You" : who(r)}</b><span className="num"><em className={r.side === "long" ? "up" : "down"}>{r.side === "long" ? "Long" : "Short"} {r.leverage}x</em> with {usd(r.margin, 0)}</span><span className="num">In at {fmt(r.entry)}</span><span className="num">{r.open ? "Still open" : r.paid > 0 ? `Won ${usd(r.paid)}` : "Closed, no payout"}</span></span></button>)}</div>;
+    <img src={pfpUrl(r.wallet, r.pfp)} alt="" width="26" height="26" /><span className="tip"><b>{r.wallet === me ? "You" : who(r)}</b><span className="num"><em className={r.side === "long" ? "up" : "down"}>{r.side === "long" ? "Long" : "Short"} {r.leverage}x</em> with {usd(r.margin, 0)}</span><span className="num">In at {fmt(r.entry)}</span><span className="num">{r.open ? "Still open" : r.paid > 0 ? `Earned ${usd(r.paid)}` : "Closed, no payout"}</span></span></button>)}</div>;
 }
 
 export function Chart({ market, positions, rooms }: { market: Market; positions: Position[]; rooms: number[] }) {

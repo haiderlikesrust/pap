@@ -53,25 +53,25 @@ export function Landing() {
         <Paper />
         <div className="hero-copy">
           <h1>Trade on paper.<br />Get paid in SOL.</h1>
-          <p>Hold the coin and get fresh paper money every {config ? config.roundMs / 60000 : 10} minutes. Trade crypto and stocks with it. Lose, and nothing happens. Win, and the profit lands in your wallet.</p>
+          <p>Hold the coin and get fresh paper money every {config ? config.roundMs / 60000 : 10} minutes. Trade crypto and stocks with it. Lose, and nothing happens. Close in profit, and you earn it in SOL.</p>
           <div className="row"><Link to="/trade" className="btn primary lg">Start trading</Link><Link to="/how" className="btn quiet lg">See the rules</Link></div>
         </div>
       </section>
         <dl className="hero-stats">
           <div><dt>In the prize pool</dt><dd className="num">{pool ? <Ticker value={pool.availableUsd} format={(n) => round$(n)} /> : "$–"}</dd></div>
-          <div><dt>Most one wallet can win now</dt><dd className="num">{pool ? round$(pool.capUsd) : "$–"}</dd></div>
+          <div><dt>Most one wallet can earn now</dt><dd className="num">{pool ? round$(pool.capUsd) : "$–"}</dd></div>
           <div><dt>Next paper refill</dt><dd className="num">{round.text}</dd></div>
           <div><dt>Paid to traders</dt><dd className="num">{pool ? `${sol(pool.paidLamports, 1)} SOL` : "–"}</dd></div>
         </dl>
 
-      {wins.length > 3 && <section className="tape" aria-label="Recent wins"><div>{[...wins.slice(0, 14), ...wins.slice(0, 14)].map((w, i) => <span key={i} aria-hidden={i >= 14}><Avatar wallet={w.wallet} pfp={w.pfp} size={22} /><b>{who(w)}</b> {w.side} {w.market} {w.leverage}x <em className="num">+{usd(w.usd)}</em></span>)}</div></section>}
+      {wins.length > 3 && <section className="tape" aria-label="Recent payouts"><div>{[...wins.slice(0, 14), ...wins.slice(0, 14)].map((w, i) => <span key={i} aria-hidden={i >= 14}><Avatar wallet={w.wallet} pfp={w.pfp} size={22} /><b>{who(w)}</b> {w.side} {w.market} {w.leverage}x <em className="num">+{usd(w.usd)}</em></span>)}</div></section>}
 
       <section className="band split"><div><h2>Only the upside is real</h2><p>Drag the price and watch both numbers. Paper losses stop at paper. Paper profits turn into SOL until you reach the cap, which moves with the size of the pool.</p></div><Payoff /></section>
 
       <section className="band round-band">
         <div className="round-head"><h2>Every round is a clean sheet</h2><p className="num round-clock">{round.text}</p></div>
         <Pleats left={round.left} labels />
-        <ol className="beats"><li><b>Refill</b><span>We check who holds the coin and reset everyone's paper to full.</span></li><li><b>Trade</b><span>Open and close as often as you like. Every profitable close pays out.</span></li><li><b>Auto-close</b><span>When the strip runs out, open trades close at the live price and winners are paid.</span></li></ol>
+        <ol className="beats"><li><b>Refill</b><span>We check who holds the coin and reset everyone's paper to full.</span></li><li><b>Trade</b><span>Open and close as often as you like. Every profitable close pays out.</span></li><li><b>Auto-close</b><span>When the strip runs out, open trades close at the live price and profits are paid.</span></li></ol>
       </section>
 
       <section className="band">
@@ -88,7 +88,7 @@ export function Landing() {
       </section>
 
       <section className="closing"><div><h2>The pool is meant to be emptied</h2>
-        <p>Every trade of the coin on pump.fun pays a creator fee. We collect it every {config ? config.claimEveryMs / 1000 : 10} seconds and put it straight into the pool: {pool ? sol(pool.claimedLamports, 1) : "–"} SOL so far. There's no house to beat, only fees to win.</p>
+        <p>Every trade of the coin on pump.fun pays a creator fee. We collect it every {config ? config.claimEveryMs / 1000 : 10} seconds and put it straight into the pool: {pool ? sol(pool.claimedLamports, 1) : "–"} SOL so far. There's no house to beat, only fees to earn.</p>
         <Link to="/trade" className="btn light lg">Start trading</Link></div></section>
     </main>
   );

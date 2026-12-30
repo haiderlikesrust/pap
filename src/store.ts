@@ -89,7 +89,7 @@ function receive(m: ServerMessage) {
       const p = m.position;
       const what = `${p.market} ${p.side}`;
       if (p.payoutUsd > 0) set({ burst: state.burst + 1 });
-      const small = p.payoutLamports < (state.config?.payoutMinLamports ?? 0), next = small ? `Small wins are sent together once they reach ${(state.config?.payoutMinLamports ?? 0) / 1e9} SOL.` : "SOL is on its way.";
+      const small = p.payoutLamports < (state.config?.payoutMinLamports ?? 0), next = small ? `Small payouts are sent together once they reach ${(state.config?.payoutMinLamports ?? 0) / 1e9} SOL.` : "SOL is on its way.";
       if (p.payoutUsd > 0) toast(p.reason === "cap" ? `${what} hit your profit cap. ${next}` : `${what} closed in profit. ${next}`, "good", `+${money(p.payoutUsd)}`, p);
       else if (p.reason === "liquidated") toast(`${what} was liquidated. Only paper was lost.`, "bad");
       else if (p.reason === "void") toast(`${what} was voided, so it pays nothing.`, "bad");
