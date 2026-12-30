@@ -147,3 +147,5 @@ dialog.share{width:min(860px,calc(100vw - 24px))}.share canvas{width:100%;height
 @media(max-width:620px){.profile-head h1{font-size:28px}.name-form{flex-wrap:wrap}.name-form input{flex:1 1 100%;max-width:none}.who span{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .board{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
 @media(max-width:360px){.board a>svg{display:none}}
+.x-foot{display:inline-flex;align-items:center;gap:7px;margin-left:auto}.x-foot svg{width:13px;height:13px}
+@media(max-width:860px){.x-top{display:none}.x-foot{margin-left:0;padding:6px 0}}

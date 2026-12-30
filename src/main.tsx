@@ -31,6 +31,8 @@ function Connect({ close }: { close: () => void }) {
   );
 }
 
+const X_URL = "https://x.com/paperminttrade";
+const XMark = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9ZM17.6 20.6h2L6.5 3.2H4.3Z" /></svg>;
 const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
 function App() {
@@ -46,12 +48,13 @@ function App() {
         <Link to="/" className="brand"><img src="/logo.svg" alt="" width="26" height="28" />Papermint</Link>
         <nav>{NAV.map(([to, n]) => <Link key={to} to={to} aria-current={path.startsWith(to) ? "page" : undefined}>{n}</Link>)}</nav>
         <div className="top-r">{config?.demo && <span className="tag">Demo</span>}{section !== "" && pool && <Link to="/pool" className="pool-pill num"><small>Pool</small>{usd(pool.availableUsd, 0)}</Link>}
+          <a className="btn icon x-top" href={X_URL} target="_blank" rel="noreferrer" aria-label="Papermint on X" title="Papermint on X"><XMark /></a>
           {section !== "" && <button className="btn icon" aria-label={dark ? "Use light mode" : "Use dark mode"} title={dark ? "Light mode" : "Dark mode"} onClick={() => { saved.set("pm.theme", dark ? "light" : "dark"); set({ dark: !dark }); }}><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">{dark ? <><circle cx="9" cy="9" r="3.4" /><path d="M9 1.5v1.6M9 14.9v1.6M1.5 9h1.6M14.9 9h1.6M3.7 3.7l1.1 1.1M13.2 13.2l1.1 1.1M14.3 3.7l-1.1 1.1M4.8 13.2l-1.1 1.1" /></> : <path d="M15.2 10.8A6.6 6.6 0 0 1 7.2 2.8a6.6 6.6 0 1 0 8 8Z" strokeLinejoin="round" />}</svg></button>}
           {me ? <div className="acct"><Link to={`/u/${me.wallet}`} className="btn" aria-label="Your profile"><Avatar wallet={me.wallet} pfp={me.pfp} size={22} /><span className="acct-name">{me.name ?? short(me.wallet)}</span></Link><button className="btn icon" aria-label="Sign out" title="Sign out" onClick={() => signOut().catch((e: Error) => toast(e.message, "bad"))}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M6 2H3v12h3M7 8h7m-3-3 3 3-3 3" /></svg></button></div> : <button className="btn primary" onClick={open}>Connect</button>}</div>
       </header>
       {!online && pool && <div className={`offline ${section === "" ? "low" : ""}`} role="status">Reconnecting to live prices</div>}
       {!config ? <main className="page" aria-busy="true" /> : section === "" ? <Landing /> : section === "trade" ? <Trade id={safeDecode(arg) || "SOL"} connect={open} /> : section === "leaderboard" ? <Leaderboard /> : section === "pool" ? <PoolPage /> : section === "how" ? <How /> : section === "u" && arg ? <ProfilePage key={arg} wallet={arg} /> : <main className="page"><h1>Nothing on this page</h1><p><Link to="/trade">Go to trading</Link></p></main>}
-      <footer><span>Papermint</span><span>Paper money has no value. Payouts depend on the prize pool.</span>{config?.mint && <a href={`https://pump.fun/coin/${config.mint}`} target="_blank" rel="noreferrer">View the coin</a>}</footer>
+      <footer><span>Papermint</span><span>Paper money has no value. Payouts depend on the prize pool.</span>{config?.mint && <a href={`https://pump.fun/coin/${config.mint}`} target="_blank" rel="noreferrer">View the coin</a>}<a className="x-foot" href={X_URL} target="_blank" rel="noreferrer"><XMark />@paperminttrade</a></footer>
       <Burst />
       {card && <ShareCard position={card.position} name={card.name} pfp={card.pfp} />}
       {dialog && <Connect close={() => setDialog(false)} />}
