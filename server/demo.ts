@@ -24,7 +24,7 @@ export function demoPayerRpc(): PayerRpc {
   };
 }
 
-const NAMES = ["softlong", "mintcondition", "tenbagger", "papercuts", "wickhunter", "sidewaysam", "origami", "basisgirl", "delta.neutral", "gm_ser", "candlelit", "foldedace"];
+const NAMES = ["softlong", "brainfreeze", "tenbagger", "lastcall", "wickhunter", "sidewaysam", "twostraws", "basisgirl", "delta.neutral", "gm_ser", "candlelit", "icecold"];
 
 export function startDemo(o: { db: Db; engine: () => Engine; holders: DemoHolders; treasury: Treasury; tiers: Tier[]; claimEveryMs: number; bots: boolean }) {
   const { db, holders, treasury } = o;

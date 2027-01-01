@@ -8,7 +8,7 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { WebSocketServer, type WebSocket } from "ws";
 import { MARKETS, MARKET_BY_ID, setMarkets, type Market } from "../shared/markets.ts";
-import type { AppConfig, LeaderRow, PoolActivity, PoolInfo, Profile, ServerMessage, Win } from "../shared/types.ts";
+import type { AppConfig, LeaderRow, PoolActivity, PoolInfo, Profile, Receipt, ServerMessage, Win } from "../shared/types.ts";
 import { PFPS } from "../shared/types.ts";
 import { Auth, SESSION_MS, isWallet } from "./auth.ts";
 import { ChainHolders, Claimer, Payer, chainPayerRpc, every, walletBalance } from "./chain.ts";
@@ -152,7 +152,7 @@ app.post("/api/auth/nonce", async (c) => {
   const { wallet } = await body(c);
   if (!isWallet(wallet)) return c.json({ error: "That isn't a Solana wallet address." }, 400);
   if (!allow(`nonce:${ip(c)}`, 20, 60_000)) return c.json({ error: "Too many sign-in attempts. Wait a minute." }, 429);
-  return c.json(auth.challenge(wallet, publicHost ?? c.req.header("host") ?? "papermint"));
+  return c.json(auth.challenge(wallet, publicHost ?? c.req.header("host") ?? "slurp"));
 });
 app.post("/api/auth/verify", async (c) => {
   const { nonce, signature } = await body(c);
@@ -215,6 +215,17 @@ function refreshFace(wallet: string, change: { name?: string; pfp?: number }) {
   boards.clear();
   dirty.add(wallet);
 }
+
+/** The signed-in player's trades from the last finished round they played, to print as a receipt. */
+app.get("/api/receipt", (c) => {
+  const w = me(c);
+  if (!w) return c.json({ error: "Connect your wallet first." }, 401);
+  const { id } = db.prepare("SELECT MAX(round_id) AS id FROM positions WHERE wallet = ? AND round_id < ? AND closed_at IS NOT NULL").get(w, engine.round.id) as { id: number | null };
+  if (id === null) return c.json(null);
+  const face = db.prepare("SELECT name, pfp FROM wallets WHERE wallet = ?").get(w) as { name: string | null; pfp: number | null } | undefined;
+  const positions = (db.prepare("SELECT * FROM positions WHERE wallet = ? AND round_id = ? AND closed_at IS NOT NULL ORDER BY id").all(w, id) as any[]).map(rowToPosition);
+  return c.json({ roundId: id, start: id * config.roundMs, end: (id + 1) * config.roundMs, name: face?.name ?? null, pfp: face?.pfp ?? null, positions } satisfies Receipt);
+});
 
 /** The exchange limits history requests for the whole server, so one visitor can't use them all. */
 const mayLoad = (c: Context<Env>, m: Market, tf: string) => feed.isCached(m, tf) || allow(`history:${ip(c)}`, 24, 60_000);
@@ -330,6 +341,7 @@ server.on("upgrade", (req: IncomingMessage, socket, head) => {
     ws.on("error", () => ws.terminate());
     send(ws, { t: "hello", round: engine.round, pool: poolInfo(), quotes: Object.fromEntries(feed.quotes), wins, now: Date.now() });
     send(ws, { t: "me", me: wallet ? engine.me(wallet) : null });
+    send(ws, { t: "bar", bar: engine.bar() });
   });
 });
 
@@ -372,6 +384,14 @@ setInterval(() => {
   } catch (e) { console.error("[push]", e); }
 }, 500);
 
+let lastBar = "";
+setInterval(() => {
+  try {
+    const bar = engine.bar(), key = JSON.stringify(bar);
+    if (key !== lastBar) { lastBar = key; broadcast({ t: "bar", bar }); }
+  } catch (e) { console.error("[bar]", e); }
+}, 1_500);
+
 let beats = 0;
 setInterval(() => broadcast(beats++ % 12 ? { t: "beat" } : { t: "beat", prevDay: Object.fromEntries([...feed.quotes].map(([m, q]) => [m, q.prevDay])) }), 5_000);
 
@@ -396,7 +416,7 @@ await engine.start();
 setInterval(() => void engine.clock().catch((e) => console.error("[round]", e)), 250);
 every(2_000, "payout", () => payer.run());
 every(600_000, "sparks", loadSparks);
-console.log(`Papermint server on http://localhost:${config.port}`);
+console.log(`Slurp server on http://localhost:${config.port}`);
 
 const stop = () => { feed.stop(); server.close(); db.close(); process.exit(0); };
 process.on("SIGINT", stop);

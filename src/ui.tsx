@@ -1,8 +1,8 @@
 import type * as React from "react";
-import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import type { Market } from "../shared/markets.ts";
 import { PFPS } from "../shared/types.ts";
-import { go, serverNow, short, useStore } from "./store.ts";
+import { go, money, serverNow, short, useStore } from "./store.ts";
 
 export function Link({ to, ...rest }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
   return <a href={to} {...rest} onClick={(e) => { rest.onClick?.(e); if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(to); }} />;
@@ -10,9 +10,9 @@ export function Link({ to, ...rest }: { to: string } & AnchorHTMLAttributes<HTML
 export function useNow(ms = 250) { const [n, set] = useState(serverNow); useEffect(() => { const t = setInterval(() => set(serverNow()), ms); return () => clearInterval(t); }, [ms]); return n; }
 export function useRound() {
   const round = useStore((s) => s.round), now = useNow();
-  if (!round) return { text: "--:--", left: 1, refilling: false, closing: false };
+  if (!round) return { text: "--:--", left: 1, refilling: false, closing: false, last: false };
   const ms = Math.max(0, round.end - now), s = Math.ceil(ms / 1000);
-  return { text: `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`, left: ms / (round.end - round.start), refilling: round.phase !== "open" || ms === 0, closing: ms < 10_000 };
+  return { text: `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`, left: ms / (round.end - round.start), refilling: round.phase !== "open" || ms === 0, closing: ms < 10_000, last: round.phase === "open" && ms > 0 && ms <= 30_000 };
 }
 export const Glyph = ({ m, size = 28 }: { m: Market; size?: number }) => <span className="glyph" style={{ width: size, height: size, fontSize: size * (m.symbol.length > 3 ? 0.27 : 0.33) }} aria-hidden="true">{m.logo ? <img src={`/markets/${m.id}.webp`} alt="" width={size} height={size} loading="lazy" /> : m.symbol.replace(/^k/, "").slice(0, 4)}</span>;
 
@@ -38,11 +38,8 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], every = 0) {
   return s;
 }
 
-/** Ten folds, one per slice of the round. Folds flatten as time is used up. */
-export function Pleats({ left, labels }: { left: number; labels?: boolean }) {
-  const used = (1 - left) * 10;
-  return <div className="pleats" role="img" aria-label={`${Math.round((1 - left) * 100)}% of the round used`}>{Array.from({ length: 10 }, (_, i) => { const f = Math.min(1, Math.max(0, used - i)); return <i key={i} className={f > 0 && f < 1 ? "now" : ""} style={{ "--f": f } as React.CSSProperties}>{labels && <span className="num">{i}</span>}</i>; })}</div>;
-}
+/** The round as a striped straw. What's left of the stripes is what's left of the time. */
+export const Straw = ({ left, big }: { left: number; big?: boolean }) => <div className={`straw ${big ? "big" : ""}`} role="img" aria-label={`${Math.round((1 - left) * 100)}% of the round used`}><i style={{ clipPath: `inset(0 0 0 ${((1 - left) * 100).toFixed(2)}% round 99px)` }} /></div>;
 /** Counts smoothly to the new value instead of jumping. */
 export function Ticker({ value, format }: { value: number; format: (n: number) => string }) {
   const [shown, set] = useState(value), from = useRef(value);
@@ -61,11 +58,29 @@ export function Spark({ id, now, w = 84, h = 30 }: { id: string; now?: number; w
   const pts = v.map((x, i) => `${((i / (v.length - 1)) * (w - 4) + 2).toFixed(1)},${(h - 3 - ((x - lo) / (hi - lo || 1)) * (h - 6)).toFixed(1)}`);
   return <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path d={`M${pts.join("L")}`} fill="none" stroke={up ? "var(--spark-up)" : "var(--spark-down)"} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg>;
 }
-/** Paper leaves that fall when one of your trades pays out. */
+/** A trade as a glass. In profit it fills with soda up to your cap. Losing, it tips over and spills paper. */
+export function Glass({ fill, lost, art }: { fill: number; lost: number; art?: boolean }) {
+  const id = useId(), up = lost <= 0, level = up ? 0.05 + 0.87 * Math.min(1, fill) : 0.5 * (1 - Math.min(1, lost)), y = 82 - 74 * level;
+  return (
+    <svg className={`glass ${up ? "up-side" : "tipping"}`} viewBox="0 0 92 96" aria-hidden="true">
+      <defs><clipPath id={id}><path d="M17 8H75L69 78Q68.5 83 63 83H29Q23.5 83 23 78Z" /></clipPath></defs>
+      <ellipse className="puddle" cx="20" cy="88" rx="19" ry="4.5" style={{ transform: `scale(${up ? 0 : 0.35 + 0.65 * Math.min(1, lost)})` }} />
+      <g className="tip-over" style={{ transform: up ? "none" : `translateX(${46 * Math.min(1, lost)}px) rotate(${-6 - 62 * Math.min(1, lost)}deg)` }}>
+        {art ? <><image href="/art/straw.webp" x="47" y="-20" width="25" height="98" transform="rotate(6 60 40)" /><g className="g-ice" style={{ transform: `translateY(${Math.min(58, y - 13)}px)` }}><image href="/art/ice.webp" width="22" height="22" x="27" transform="rotate(-10 38 11)" /></g></> : <path className="g-straw" d="M54 70 64 -2" />}
+        <g clipPath={`url(#${id})`}><g className="g-soda" style={{ transform: `translateY(${y}px)` }}><path d="M-60 0Q-45-5-30 0T0 0T30 0T60 0T90 0T120 0T150 0V110H-60Z" /></g></g>
+        <path className="g-rim" d="M15 7H77L71 79Q70 86 63 86H29Q22 86 21 79Z" /><path className="g-shine" d="M27 18 31 66" />{art && <image href="/art/slice.webp" x="3" y="-7" width="29" height="29" transform="rotate(-14 17 7)" />}
+      </g>
+    </svg>
+  );
+}
+/** The payout moment: a straw drops in, the soda is slurped away, and slices rain down. */
 export function Burst() {
-  const n = useStore((s) => s.burst), [on, set] = useState(0);
+  const { n, usd } = useStore((s) => s.burst), [on, set] = useState(0);
   useEffect(() => { if (!n) return; set(n); const t = setTimeout(() => set(0), 3600); return () => clearTimeout(t); }, [n]);
   if (!on) return null;
-  return <div className="burst" key={on} aria-hidden="true">{Array.from({ length: 22 }, (_, i) => { const r = (k: number) => { const x = Math.sin(i * 91.7 + k * 47.3 + on) * 9999; return x - Math.floor(x); }; return <img key={i} src="/logo.svg" alt="" style={{ left: `${r(1) * 100}%`, width: 18 + r(2) * 34, animationDelay: `${r(3) * 0.7}s`, animationDuration: `${1.9 + r(4) * 1.2}s`, "--r": `${(r(5) - 0.5) * 900}deg`, "--x": `${(r(6) - 0.5) * 240}px` } as React.CSSProperties} />; })}</div>;
+  return <div className="burst" key={on} aria-hidden="true"><div className="sip"><i><svg viewBox="0 0 1200 24" preserveAspectRatio="none"><path d="M0 12Q75-6 150 12T300 12T450 12T600 12T750 12T900 12T1050 12T1200 12V24H0Z" /></svg></i><img src="/art/straw.webp" alt="" /><b className="num">+{money(usd)}</b></div>{Array.from({ length: 22 }, (_, i) => { const r = (k: number) => { const x = Math.sin(i * 91.7 + k * 47.3 + on) * 9999; return x - Math.floor(x); }; return <img className="drop" key={i} src={i % 3 ? "/art/slice.webp" : "/art/ice.webp"} alt="" style={{ left: `${r(1) * 100}%`, width: 26 + r(2) * 44, animationDelay: `${r(3) * 0.7}s`, animationDuration: `${1.9 + r(4) * 1.2}s`, "--r": `${(r(5) - 0.5) * 900}deg`, "--x": `${(r(6) - 0.5) * 240}px` } as React.CSSProperties} />; })}</div>;
 }
-export const Leaves = () => <span className="leaves" aria-hidden="true"><img src="/logo.svg" alt="" /><img src="/logo.svg" alt="" /><img src="/logo.svg" alt="" /></span>;
+/** A paper cup with its amount printed on the front. */
+export const Cup = ({ children }: { children: ReactNode }) => <span className="cup"><img src="/art/cup.webp" alt="" /><span>{children}</span></span>;
+/** Soda standing in a card. Level runs from 0 to 1. */
+export const Liquid = ({ level }: { level: number }) => <span className="liquid" aria-hidden="true"><i style={{ height: `${Math.round(Math.min(1, Math.max(0, level)) * 1000) / 10}%` }}><svg viewBox="0 0 1200 24" preserveAspectRatio="none"><path d="M0 12Q75-6 150 12T300 12T450 12T600 12T750 12T900 12T1050 12T1200 12V24H0Z" /></svg></i></span>;

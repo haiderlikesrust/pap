@@ -8,7 +8,7 @@ import { join } from "node:path";
 import bs58 from "bs58";
 import WebSocket from "ws";
 
-const dir = mkdtempSync(join(tmpdir(), "papermint-")), PORT = 8899, ROUND_PORT = 8898;
+const dir = mkdtempSync(join(tmpdir(), "slurp-")), PORT = 8899, ROUND_PORT = 8898;
 let output = "";
 const start = (port: number, minutes: string) => {
   const c = spawn(process.execPath, ["server/index.ts"], { env: { ...process.env, MODE: "demo", PORT: String(port), DB_PATH: join(dir, `${port}.db`), ROUND_MINUTES: minutes, PROFIT_CAP_PCT: "0.002", DEMO_BOTS: "false", CLAIM_EVERY_SEC: "10" }, stdio: ["ignore", "pipe", "pipe"] });
@@ -44,7 +44,7 @@ async function capPart() {
   check("wrong signature refused", (await w.call("/auth/verify", { nonce: ch.nonce, signature: bs58.encode(new Uint8Array(64)) })).status === 401);
   const ch2 = (await w.call("/auth/nonce", { wallet })).data;
   const signedIn = await w.call("/auth/verify", { nonce: ch2.nonce, signature: bs58.encode(sign(null, Buffer.from(ch2.message), privateKey)) });
-  check("real wallet signature signs in", signedIn.data.wallet === wallet && signedIn.data.tier?.label === "Silver");
+  check("real wallet signature signs in", signedIn.data.wallet === wallet && signedIn.data.tier?.label === "Medium");
 
   const long = new Player(), short = new Player();
   await long.call("/auth/demo", { pct: 2 }); await short.call("/auth/demo", { pct: 2 });
@@ -62,7 +62,7 @@ async function capPart() {
     check("maxed wallet waits for the refill", /profit cap/.test((await hit.x.call("/orders", { market: "ETH", side: "long", margin: 10, leverage: 10 })).data.error ?? ""));
     check("winner is on the leaderboard", await until(async () => (await p.call("/leaderboard?range=24h")).data.some((r: any) => r.wallet === hit.m.wallet), 8_000));
   }
-  check("socket streamed prices, pool and account", ["hello", "quotes", "pool", "me"].every((t) => seen.some((m) => m.t === t)));
+  check("socket streamed prices, pool and account", ["hello", "quotes", "pool", "me", "bar"].every((t) => seen.some((m) => m.t === t)));
   check("every market is listed", (await p.call("/config")).data.markets.length > 250);
   ws.close();
 }
@@ -74,6 +74,8 @@ async function roundPart() {
   check("stock trade opens", placed);
   const ended = await until(async () => (await w.call(`/profile/${wallet}`)).data.history.find((h: any) => h.market === "AAPL"), 70_000);
   check("round end auto-closed the open stock trade", ended?.reason === "round", ended?.reason);
+  check("receipt prints the finished round", await until(async () => { const r = (await w.call("/receipt")).data; return r?.positions?.some((x: any) => x.reason === "round"); }, 5_000));
+  check("receipts need sign-in", (await new Player(ROUND_PORT).call("/receipt")).status === 401);
   check("paper refilled to full", await until(async () => { const m = (await w.call("/me")).data; return m.balance === 1000 && m.allotment === 1000; }, 5_000));
   const claims = (await w.call("/pool")).data.claims; check("fee claims arrive every 10s", claims.length >= 2 && claims[0].at - claims[1].at < 12_000, `${claims.length} claims`);
 }

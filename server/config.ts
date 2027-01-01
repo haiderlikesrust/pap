@@ -12,7 +12,7 @@ const num = (key: string, fallback: number, min = 0): number => {
 
 /** TIERS="2:2500,1:1000,0.1:100" means: hold 2% -> $2,500 of paper money, and so on. */
 export function parseTiers(raw: string): Tier[] {
-  const names = ["Bronze", "Silver", "Gold"];
+  const names = ["Small", "Medium", "Large"];
   const tiers = raw.split(",").map((part) => {
     const [pct, paper] = part.split(":").map(Number);
     if (!(pct > 0) || !(paper > 0)) throw new Error(`TIERS entry "${part}" should look like percent:paperDollars`);

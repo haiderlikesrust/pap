@@ -5,11 +5,11 @@ One Docker image (the [`Dockerfile`](../Dockerfile)) runs everything. The record
 ## Set up
 
 1. **Application.** Create Service → Application. Provider **Git**, this repository's HTTPS URL, branch `main`. Build type **Dockerfile**, path `Dockerfile`, context `.`.
-2. **Volume.** Advanced → Volumes: a **Volume Mount** named `papermint-data` at `/app/data`. Add it before the first deploy. Without it every update erases all wins, and any payouts still owed. It must be a local volume, not network storage.
+2. **Volume.** Advanced → Volumes: a **Volume Mount** named `papermint-data` at `/app/data`. Add it before the first deploy. Without it every update erases all wins, and any payouts still owed. It must be a local volume, not network storage. The name is from before the rebrand to Slurp: keep it, because renaming it would start with an empty record.
 3. **Environment.** Paste [`deploy/dokploy.env.example`](../deploy/dokploy.env.example). These are runtime values: never put them in Build-time Arguments.
-4. **Domain.** `papermint.trade`, path `/`, container port **3000**, HTTPS with Let's Encrypt. First point the domain's DNS A record at the server.
+4. **Domain.** `useslurp.lol`, path `/`, container port **3000**, HTTPS with Let's Encrypt. First point the domain's DNS A record at the server.
 5. **Updates.** Advanced → Cluster Settings: **1** replica. Update order **stop-first**, failure action **rollback**.
-6. **Deploy**, then open `https://papermint.trade/api/health`. It should show `"ok":true`.
+6. **Deploy**, then open `https://useslurp.lol/api/health`. It should show `"ok":true`.
 
 ## Updating
 

@@ -197,6 +197,25 @@ test("an empty pool blocks new trades but doesn't close open winners for nothing
   near(g.wins[0].usd, 100);
 });
 
+test("the bar lists players by what they earned, held to their cap, and empties at the refill", async () => {
+  const g = await game();
+  assert.deepEqual(g.engine.bar(), { seats: [], playing: 0, paidUsd: 0 });
+  g.open("bob", "ETH", "long", 100, 10, 2_000);
+  g.open("ann", "BTC", "long", 1000, 10, 50_000);
+  g.price("BTC", 50_500); // ann is up $100
+  let bar = g.engine.bar();
+  assert.deepEqual(bar.seats.map((s) => [s.wallet, s.usd, s.open, s.sipping]), [["ann", 100, 1, true], ["bob", 0, 1, false]]);
+  assert.equal(bar.paidUsd, 0);
+  g.price("BTC", 60_000); // far past the $500 cap, so it closes and pays the cap
+  bar = g.engine.bar();
+  near(bar.seats[0].usd, 500); near(bar.paidUsd, 500);
+  assert.equal(bar.seats[0].open, 0);
+  assert.equal(g.engine.bar(1).seats.length, 1);
+  assert.equal(g.engine.bar(1).playing, 2);
+  await g.endRound({ SOL: 100, BTC: 60_000, ETH: 2_000 });
+  assert.equal(g.engine.bar().playing, 0);
+});
+
 test("restart mid-round keeps balances and open trades; restart after the round voids them", async () => {
   const g = await game();
   g.open("ann", "BTC", "long", 1000, 10, 50_000);

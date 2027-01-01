@@ -1,7 +1,7 @@
 import { transaction, type Db } from "./db.ts";
 import type { Treasury } from "./treasury.ts";
 import { MARKET_BY_ID } from "../shared/markets.ts";
-import type { CloseReason, Me, PendingOrder, Position, Quote, RoundInfo, Side, Tier, Win } from "../shared/types.ts";
+import type { Bar, CloseReason, Me, PendingOrder, Position, Quote, RoundInfo, Side, Tier, Win } from "../shared/types.ts";
 
 export interface Holders {
   /** Percent of supply held right now (refreshed every few seconds). */
@@ -132,6 +132,22 @@ export class Engine {
       positions: this.positionsOf(wallet).map(publicPosition),
       orders: this.ordersOf(wallet).map(({ wallet: _w, ...o }) => o),
     };
+  }
+
+  /** Who is playing this round, best first. Shows nothing the chart's trade markers don't already show. */
+  bar(limit = 10): Bar {
+    const rows: { a: Account; usd: number; open: number; sipping: boolean }[] = [];
+    let paidUsd = 0;
+    for (const a of this.accounts.values()) {
+      paidUsd += a.paidUsd;
+      const mine = this.positionsOf(a.wallet);
+      if (!mine.length && a.paidUsd <= 0) continue;
+      const winning = mine.reduce((s, p) => s + Math.max(0, pnlOf(p, this.d.quote(p.market)?.price ?? p.entry)), 0);
+      const live = Math.min(winning, (this.roomLamports(a) / LAMPORTS) * this.solPrice());
+      rows.push({ a, usd: cents(a.paidUsd + live), open: mine.length, sipping: live > 0 });
+    }
+    rows.sort((x, y) => y.usd - x.usd || y.open - x.open || (x.a.wallet < y.a.wallet ? -1 : 1));
+    return { playing: rows.length, paidUsd: cents(paidUsd), seats: rows.slice(0, limit).map(({ a, usd, open, sipping }) => ({ wallet: a.wallet, ...face(this.d.db, a.wallet), usd, open, sipping })) };
   }
 
   // ---- trading -------------------------------------------------------------

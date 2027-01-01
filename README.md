@@ -1,6 +1,6 @@
-# Papermint
+# Slurp
 
-Hold the coin, get paper money every 10 minutes, trade crypto and stock perps with it. Losing costs nothing. Winning pays the profit in real SOL from the coin's pump.fun creator fees.
+Hold the coin, get paper money every 10 minutes, trade crypto and stock perps with it. Losing costs nothing. Closing in profit pays that profit in real SOL from the coin's pump.fun creator fees.
 
 ## Try it (demo)
 
@@ -69,4 +69,8 @@ What stops people gaming it:
 
 ## Deploy
 
-[docs/DOKPLOY.md](docs/DOKPLOY.md) sets it up on Dokploy at papermint.trade.
+[docs/DOKPLOY.md](docs/DOKPLOY.md) sets it up on Dokploy. The site lives at [useslurp.lol](https://useslurp.lol).
+
+## Brand
+
+The name and X link are in `shared/brand.ts`. The raw artwork is in `brand/`; `node scripts/brand.mjs` rebuilds every picture in `public/` from it. Ready-to-upload logos and banners are in `brand/social/`.

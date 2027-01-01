@@ -27,6 +27,11 @@ export interface Me {
 }
 export interface Win { id: number; wallet: string; name: string | null; pfp: number | null; market: string; side: Side; leverage: number; usd: number; lamports: number; reason: CloseReason; at: number }
 export interface Blip { id: number; wallet: string; name: string | null; pfp: number | null; side: Side; leverage: number; margin: number; entry: number; at: number; open: boolean; paid: number }
+/** One player at the bar: what they have earned this round, plus what their open trades would pay right now. */
+export interface Seat { wallet: string; name: string | null; pfp: number | null; usd: number; open: number; sipping: boolean }
+export interface Bar { seats: Seat[]; playing: number; paidUsd: number }
+/** Everything one wallet closed in one round. */
+export interface Receipt { roundId: number; start: number; end: number; name: string | null; pfp: number | null; positions: Position[] }
 export interface AppConfig {
   demo: boolean; markets: Market[]; tiers: Tier[]; roundMs: number; capPct: number; claimEveryMs: number;
   mint: string | null; devWallet: string | null; maxPositions: number; payoutMinLamports: number;
@@ -38,6 +43,7 @@ export type ServerMessage =
   | { t: "pool"; pool: PoolInfo }
   | { t: "win"; win: Win }
   | { t: "me"; me: Me | null }
+  | { t: "bar"; bar: Bar }
   /** Sent every few seconds so a browser can tell a quiet connection from a dead one. */
   | { t: "beat"; prevDay?: Record<string, number> }
   | { t: "closed"; position: Position }

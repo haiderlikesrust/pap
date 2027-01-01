@@ -4,7 +4,7 @@ import { Treasury } from "../server/treasury.ts";
 import type { Position, Quote, Win } from "../shared/types.ts";
 
 export const SOL = 1e9;
-const TIERS = [{ minPct: 2, paper: 2500, label: "Gold" }, { minPct: 1, paper: 1000, label: "Silver" }, { minPct: 0.1, paper: 100, label: "Bronze" }];
+const TIERS = [{ minPct: 2, paper: 2500, label: "Large" }, { minPct: 1, paper: 1000, label: "Medium" }, { minPct: 0.1, paper: 100, label: "Small" }];
 
 /** SOL is $100 here, so a 100 SOL pool is $10,000 and the 5% cap is $500: the example from the brief. */
 export async function game(opts: { poolSol?: number; holders?: Record<string, number>; excluded?: string[]; db?: ReturnType<typeof openDb>; start?: number } = {}) {

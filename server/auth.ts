@@ -23,7 +23,7 @@ export class Auth {
     if (this.nonces.size > 5_000) for (const [k, v] of this.nonces) if (v.expires < now) this.nonces.delete(k);
     if (this.nonces.size > 20_000) this.nonces.delete(this.nonces.keys().next().value!); // drop the oldest instead of locking everyone out
     const nonce = randomBytes(16).toString("hex");
-    const message = `${host} wants you to sign in to Papermint.\n\nWallet: ${wallet}\nNonce: ${nonce}\nIssued: ${new Date(now).toISOString()}\n\nThis is only a sign-in. It can't move funds and costs nothing.`;
+    const message = `${host} wants you to sign in to Slurp.\n\nWallet: ${wallet}\nNonce: ${nonce}\nIssued: ${new Date(now).toISOString()}\n\nThis is only a sign-in. It can't move funds and costs nothing.`;
     this.nonces.set(nonce, { wallet, message, expires: now + NONCE_MS });
     return { nonce, message };
   }

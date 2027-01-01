@@ -1,5 +1,5 @@
 {
-  "name": "papermint",
+  "name": "slurp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,8 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource/bagel-fat-one": "^6.0.1",
     "@hono/node-server": "^2.2.0",
     "@pump-fun/pump-sdk": "^4.3.2",
     "@solana/spl-token": "^0.4.15",
@@ -28,7 +29,6 @@
     "lightweight-charts": "^5.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.188.0",
     "tweetnacl": "^1.0.3",
     "ws": "^8.23.4"
   },
@@ -37,7 +37,6 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.188.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.4.0",
     "concurrently": "^10.1.0",

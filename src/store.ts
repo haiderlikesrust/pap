@@ -1,17 +1,18 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import type { AppConfig, Me, PoolInfo, Position, Quote, RoundInfo, ServerMessage, Win } from "../shared/types.ts";
+import type { AppConfig, Bar, Me, PoolInfo, Position, Quote, Receipt, RoundInfo, ServerMessage, Win } from "../shared/types.ts";
 
 export interface State {
   config: AppConfig | null; online: boolean; round: RoundInfo | null; pool: PoolInfo | null;
-  quotes: Record<string, Quote>; wins: Win[]; me: Me | null; sparks: Record<string, number[]>; burst: number; dark: boolean; card: { position: Position; name: string | null; pfp: number | null } | null; toasts: { id: number; text: string; tone: "good" | "bad" | "plain"; big?: string; share?: Position }[];
+  quotes: Record<string, Quote>; wins: Win[]; me: Me | null; sparks: Record<string, number[]>; burst: { n: number; usd: number; at: number }; bar: Bar | null; receipt: Receipt | null; stars: string[]; dark: boolean; card: { position: Position; name: string | null; pfp: number | null } | null; toasts: { id: number; text: string; tone: "good" | "bad" | "plain"; big?: string; share?: Position; receipt?: Receipt }[];
 }
 /** localStorage that shrugs when the browser blocks it. */
 export const saved = {
   get(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* private mode: the choice just isn't remembered */ } },
 };
-let state: State = { config: null, online: false, round: null, pool: null, quotes: {}, wins: [], me: null, sparks: {}, burst: 0, dark: saved.get("pm.theme") ? saved.get("pm.theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches, card: null, toasts: [] };
+const starred = (): string[] => { try { const v = JSON.parse(saved.get("pm.stars") ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
+let state: State = { config: null, online: false, round: null, pool: null, quotes: {}, wins: [], me: null, sparks: {}, burst: { n: 0, usd: 0, at: 0 }, bar: null, receipt: null, stars: starred(), dark: saved.get("pm.theme") ? saved.get("pm.theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches, card: null, toasts: [] };
 const subs = new Set<() => void>();
 const quoteSubs = new Set<(q: Record<string, Quote>) => void>();
 let skew = 0;
@@ -21,14 +22,23 @@ export function set(patch: Partial<State>) { state = { ...state, ...patch }; for
 export function useStore<T>(pick: (s: State) => T): T { return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => pick(state)); }
 export function onQuotes(f: (q: Record<string, Quote>) => void) { quoteSubs.add(f); return () => void quoteSubs.delete(f); }
 
+export function star(id: string) {
+  const stars = state.stars.includes(id) ? state.stars.filter((x) => x !== id) : [...state.stars, id];
+  saved.set("pm.stars", JSON.stringify(stars)); set({ stars });
+}
+/** Lets sounds react to the game without the game knowing about sounds. */
+type Moment = "clink" | "slurp" | "pour" | "spill";
+let onMoment: (m: Moment) => void = () => {};
+export const hearMoments = (f: typeof onMoment) => { onMoment = f; };
+
 let toastId = 1;
-export function toast(text: string, tone: "good" | "bad" | "plain" = "plain", big?: string, share?: Position) {
+export function toast(text: string, tone: "good" | "bad" | "plain" = "plain", big?: string, share?: Position, receipt?: Receipt) {
   const id = toastId++;
-  const next = [...state.toasts, { id, text, tone, big, share }];
+  const next = [...state.toasts, { id, text, tone, big, share, receipt }];
   // Make room by dropping small notices before wins.
   if (next.length > 4) { const i = next.findIndex((t) => !t.big); next.splice(i < 0 || i === next.length - 1 ? 0 : i, 1); }
   set({ toasts: next });
-  setTimeout(() => set({ toasts: state.toasts.filter((t) => t.id !== id) }), big ? 9000 : 4200);
+  setTimeout(() => set({ toasts: state.toasts.filter((t) => t.id !== id) }), big || receipt ? 9000 : 4200);
 }
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
@@ -43,6 +53,7 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
 }
 
 let ws: WebSocket | null = null;
+let traded = false; // whether this wallet closed anything in the current round
 let retry = 0;
 let timer = 0;
 let heard = 0;
@@ -76,19 +87,37 @@ function receive(m: ServerMessage) {
     }
     case "round":
       skew = m.now - Date.now();
-      if (m.round.phase === "open" && state.me?.tier) toast("Paper money refilled. New round is open.");
+      if (m.round.phase === "open") {
+        const refilled = "Paper money refilled. New round is open.";
+        if (state.me?.tier) onMoment("pour");
+        if (state.me && traded) {
+          // The receipt is only offered, never opened: a new round has started and there is trading to do.
+          const last = m.round.id - 1;
+          api<Receipt | null>("/receipt").then((r) => {
+            if (r?.roundId !== last) return toast(refilled);
+            const won = r.positions.reduce((s, p) => s + p.payoutUsd, 0);
+            toast(won > 0 ? "Earned last round. Paper is refilled too." : "Last round is closed and only paper was lost. Yours is refilled.", won > 0 ? "good" : "plain", won > 0 ? `+${money(won)}` : undefined, undefined, r);
+          }, () => toast(refilled));
+        } else if (state.me?.tier) toast(refilled);
+        traded = false;
+      }
       set({ round: m.round });
       break;
     case "pool": set({ pool: m.pool }); break;
     case "win": set({ wins: [m.win, ...state.wins].slice(0, 30) }); break;
-    case "me": { const me = m.me; set(me ? { me, wins: state.wins.map((w) => (w.wallet === me.wallet ? { ...w, name: me.name, pfp: me.pfp } : w)) } : { me: null }); break; }
+    case "bar": set({ bar: m.bar }); break;
+    case "me": { const me = m.me, old = state.me; if (me && old?.wallet === me.wallet && me.positions.some((p) => !old.positions.some((o) => o.id === p.id))) onMoment("clink"); set(me ? { me, wins: state.wins.map((w) => (w.wallet === me.wallet ? { ...w, name: me.name, pfp: me.pfp } : w)) } : { me: null }); break; }
     case "beat":
       if (m.prevDay) { const days = m.prevDay; set({ quotes: Object.fromEntries(Object.entries(state.quotes).map(([id, q]) => [id, { ...q, prevDay: days[id] ?? q.prevDay }])) }); }
       break;
     case "closed": {
       const p = m.position;
       const what = `${p.market} ${p.side}`;
-      if (p.payoutUsd > 0) set({ burst: state.burst + 1 });
+      traded = true;
+      // Trades that pay out together, like at the end of a round, are one big sip.
+      if (p.payoutUsd > 0) { const b = state.burst, now = Date.now(), same = now - b.at < 1500; set({ burst: { n: same ? b.n : b.n + 1, usd: (same ? b.usd : 0) + p.payoutUsd, at: same ? b.at : now } }); if (!same) onMoment("slurp"); }
+      else if ((p.pnl ?? 0) < -0.005) onMoment("spill");
+      if (p.reason === "round") break; // the receipt sums these up in one notice
       const small = p.payoutLamports < (state.config?.payoutMinLamports ?? 0), next = small ? `Small payouts are sent together once they reach ${(state.config?.payoutMinLamports ?? 0) / 1e9} SOL.` : "SOL is on its way.";
       if (p.payoutUsd > 0) toast(p.reason === "cap" ? `${what} hit your profit cap. ${next}` : `${what} closed in profit. ${next}`, "good", `+${money(p.payoutUsd)}`, p);
       else if (p.reason === "liquidated") toast(`${what} was liquidated. Only paper was lost.`, "bad");

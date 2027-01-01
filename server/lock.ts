@@ -23,7 +23,7 @@ export function tryLock(path: string): { release(): void } | null {
 let held: { release(): void } | null = null;
 export async function waitForLock(path: string) {
   for (let i = 0; !(held = tryLock(path)); i++) {
-    if (i % 40 === 0) console.log("Another Papermint server is using this database. Waiting for it to stop.");
+    if (i % 40 === 0) console.log("Another Slurp server is using this database. Waiting for it to stop.");
     await new Promise((r) => setTimeout(r, 250));
   }
 }

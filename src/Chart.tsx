@@ -14,8 +14,8 @@ const TFS: [string, number][] = [["5s", 5], ["1m", 60], ["5m", 300], ["15m", 900
 const KINDS: [Kind, string][] = [["candles", "Candles"], ["heikin", "Heikin Ashi"], ["line", "Line"], ["area", "Area"]];
 const STUDIES = [["ema", "EMA 9 / 21"], ["bb", "Bollinger bands"], ["vwap", "VWAP"], ["vol", "Volume"], ["rsi", "RSI 14"], ["macd", "MACD"]] as const;
 type Study = (typeof STUDIES)[number][0];
-const LIGHT = { up: "#2f9e76", down: "#d2503f", ink: "#12241d", tag: "#12241d", muted: "#5d7068", line: "#e6eeea", hair: "#9db0a7", a: "#c98a1b", b: "#4667c9", c: "#8a5bb8", band: "#8fa69b", mid: "#b9c8c1" };
-const DARK: typeof LIGHT = { up: "#46c795", down: "#ee6f5c", ink: "#e6f2ec", tag: "#35564a", muted: "#8fa79c", line: "#172a23", hair: "#4a665a", a: "#e3ae4c", b: "#86a3f5", c: "#bd93e6", band: "#5d7d70", mid: "#3c564b" };
+const LIGHT = { up: "#12996a", down: "#dc3558", ink: "#23103c", tag: "#23103c", muted: "#6a5c80", line: "#eee8f8", hair: "#ab9cc6", a: "#ff7a12", b: "#7a55e0", c: "#1f8fc4", band: "#a596bf", mid: "#c9bde0" };
+const DARK: typeof LIGHT = { up: "#3fd49b", down: "#ff6685", ink: "#f4edff", tag: "#4b3470", muted: "#a797c4", line: "#2b1b45", hair: "#66518a", a: "#ff9a45", b: "#b39bff", c: "#62c4f0", band: "#74619a", mid: "#4b3a6b" };
 
 const ema = (v: number[], n: number) => { const k = 2 / (n + 1); let p = v[0]; return v.map((x, i) => (p = i ? x * k + p * (1 - k) : x)); };
 function bands(v: number[], n = 20) {
@@ -103,7 +103,7 @@ export function Chart({ market, positions, rooms }: { market: Market; positions:
     const c = createChart(box.current!, {
       autoSize: true,
       handleScroll: { vertTouchDrag: false }, // let a thumb scroll the page past the chart
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: C.muted, fontFamily: "Schibsted Grotesk Variable, sans-serif", fontSize: 11, panes: { separatorColor: C.line, separatorHoverColor: C.mid } },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: C.muted, fontFamily: "Figtree Variable, sans-serif", fontSize: 11, panes: { separatorColor: C.line, separatorHoverColor: C.mid } },
       grid: { vertLines: { visible: false }, horzLines: { color: C.line } },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: C.hair, labelBackgroundColor: C.tag }, horzLine: { color: C.hair, labelBackgroundColor: C.tag } },
       rightPriceScale: { borderVisible: false, mode: log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal, scaleMargins: { top: 0.14, bottom: on.includes("vol") ? 0.2 : 0.08 } },
@@ -125,7 +125,7 @@ export function Chart({ market, positions, rooms }: { market: Market; positions:
       data: (b) => (kind === "heikin" ? heikin(b) : b).map((x) => ({ time: T(x), open: x.open, high: x.high, low: x.low, close: x.close })),
     });
     else out.push({
-      series: kind === "line" ? c.addSeries(LineSeries, { color: C.up, lineWidth: 2, priceFormat }) : c.addSeries(AreaSeries, { lineColor: C.up, topColor: "rgba(79,195,151,.32)", bottomColor: "rgba(79,195,151,0)", lineWidth: 2, priceFormat }),
+      series: kind === "line" ? c.addSeries(LineSeries, { color: C.up, lineWidth: 2, priceFormat }) : c.addSeries(AreaSeries, { lineColor: C.a, topColor: "rgba(255,122,18,.4)", bottomColor: "rgba(255,122,18,0)", lineWidth: 2, priceFormat }),
       data: (b) => b.map((x) => ({ time: T(x), value: x.close })),
     });
     if (on.includes("ema")) { line(C.a, (b) => ema(b.map((x) => x.close), 9)); line(C.b, (b) => ema(b.map((x) => x.close), 21)); }
@@ -134,7 +134,7 @@ export function Chart({ market, positions, rooms }: { market: Market; positions:
     if (on.includes("vol")) {
       const series = c.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
       series.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
-      out.push({ series, data: (b) => b.map((x) => ({ time: T(x), value: x.volume, color: x.close >= x.open ? "rgba(79,195,151,.4)" : "rgba(210,80,63,.28)" })) });
+      out.push({ series, data: (b) => b.map((x) => ({ time: T(x), value: x.volume, color: x.close >= x.open ? "rgba(18,153,106,.35)" : "rgba(220,53,88,.3)" })) });
     }
     let pane = 1;
     if (on.includes("rsi")) {
@@ -144,7 +144,7 @@ export function Chart({ market, positions, rooms }: { market: Market; positions:
     if (on.includes("macd")) {
       const calc = (b: Bar[]) => { const v = b.map((x) => x.close), f = ema(v, 12), s = ema(v, 26), m = f.map((x, i) => x - s[i]); return { m, sig: ema(m, 9) }; };
       const h = c.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false, priceFormat }, pane);
-      out.push({ series: h, data: (b) => { const { m, sig } = calc(b); return b.map((x, i) => ({ time: T(x), value: m[i] - sig[i], color: m[i] >= sig[i] ? "rgba(79,195,151,.55)" : "rgba(210,80,63,.45)" })); } });
+      out.push({ series: h, data: (b) => { const { m, sig } = calc(b); return b.map((x, i) => ({ time: T(x), value: m[i] - sig[i], color: m[i] >= sig[i] ? "rgba(18,153,106,.55)" : "rgba(220,53,88,.45)" })); } });
       line(C.b, (b) => calc(b).m, pane); line(C.a, (b) => calc(b).sig, pane);
     }
     c.panes().forEach((p, i) => p.setStretchFactor(i ? 1 : 3.4));
@@ -198,7 +198,7 @@ export function Chart({ market, positions, rooms }: { market: Market; positions:
       const d = p.side === "long" ? 1 : -1, size = p.margin * p.leverage;
       const add = (price: number, color: string, title: string, lineStyle: LineStyle) => s.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true });
       return [
-        add(p.entry, dark ? "#7d9c8f" : C.ink, `${p.side === "long" ? "Long" : "Short"} ${p.leverage}x`, LineStyle.Solid),
+        add(p.entry, dark ? "#a797c4" : C.ink, `${p.side === "long" ? "Long" : "Short"} ${p.leverage}x`, LineStyle.Solid),
         add(p.entry * (1 + (d * rooms[i]) / size), C.up, "Cap", LineStyle.Dashed),
         add(p.entry * (1 - d / p.leverage), C.down, "Liquidation", LineStyle.Dotted),
       ];
