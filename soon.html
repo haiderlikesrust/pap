@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#cbb8fd" />
+    <title>Slurp</title>
+    <meta name="description" content="The coin isn't out yet. Slurp opens when it launches." />
+    <meta property="og:title" content="Slurp" />
+    <meta property="og:description" content="The coin isn't out yet. Slurp opens when it launches." />
+    <meta property="og:image" content="__ORIGIN__/banner.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@__X__" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="stylesheet" href="/src/soon.css" />
+  </head>
+  <body>
+    <main>
+      <p class="brand"><img src="/logo.webp" alt="" width="24" height="38" />Slurp</p>
+      <div class="copy">
+        <h1>The coin isn't out yet</h1>
+        <p>Slurp opens when it launches. Follow us on X to catch the first pour.</p>
+        <a href="https://x.com/__X__" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93Zm-1.29 19.49h2.04L6.49 3.24H4.3l13.31 17.4Z" /></svg>Follow @__X__</a>
+      </div>
+      <svg class="glass" viewBox="-3 -24 98 110" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <g class="straw"><image href="/art/straw.webp" x="47" y="-20" width="25" height="98" transform="rotate(6 60 40)" /></g>
+        <g class="ice"><image href="/art/ice.webp" x="25" y="60" width="23" height="23" transform="rotate(-9 36 71)" /></g>
+        <g class="ice two"><image href="/art/ice.webp" x="45" y="61" width="21" height="21" transform="rotate(16 55 71)" /></g>
+        <path class="rim" d="M15 7H77L71 79Q70 86 63 86H29Q22 86 21 79Z" /><path class="shine" d="M27 18 31 62" />
+        <image href="/art/slice.webp" x="3" y="-7" width="29" height="29" transform="rotate(-14 17 7)" />
+      </svg>
+    </main>
+    <script>
+      // Anyone with this page open when the game starts gets it without refreshing.
+      setInterval(async () => {
+        const health = await fetch("/api/health").then((r) => r.json()).catch(() => null);
+        if (health?.ok && !health.waiting) location.reload();
+      }, 30_000);
+    </script>
+  </body>
+</html>

@@ -29,6 +29,8 @@ if (capPct <= 0 || capPct > 100) throw new Error("PROFIT_CAP_PCT must be above 0
 
 export const config = {
   demo: mode === "demo",
+  /** Live, but the coin isn't out yet: visitors get one page that says so. */
+  waiting: mode === "live" && !env.MINT?.trim(),
   port: num("PORT", 8787),
   dbPath: env.DB_PATH || (mode === "demo" ? "data/demo.db" : "data/live.db"),
   publicUrl: env.PUBLIC_URL?.replace(/\/$/, "") || null,

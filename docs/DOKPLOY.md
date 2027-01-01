@@ -17,11 +17,19 @@ The old server must stop before the new one starts, because the running round li
 
 The site is away for a few seconds and open pages reconnect by themselves. Trades survive, **unless the round ends while the server is down**: those are voided. Deploy in the first half of a round.
 
+## Before the coin is out
+
+`MODE=live` with `MINT` empty runs one page that says the coin isn't out yet. No game, prices or wallet are loaded, and `/api/health` says `"waiting":true`.
+
 ## Go live
 
-1. Fill in `RPC_URL`, `MINT` and `DEV_WALLET_KEY`, set `MODE=live`, keep `PAYOUTS_ENABLED=false`, redeploy.
+1. Fill in `RPC_URL`, `MINT` and `DEV_WALLET_KEY`, set `MODE=live`, keep `PAYOUTS_ENABLED=false`, redeploy. Anyone with the waiting page open gets the game within half a minute.
 2. In the application's terminal run `npm run check`. It only reads. Fix anything marked `FAIL`.
 3. Watch a claim arrive and a round finish.
 4. Set `PAYOUTS_ENABLED=true` and redeploy. Wins that were held are paid then.
 
 Demo and live keep separate databases, so demo wins never turn into real payouts.
+
+## Switching to another coin
+
+A record belongs to one coin and one wallet, and the server won't start on someone else's. With the server stopped or waiting, move `data/live.db` and its `-wal`, `-shm` and `.lock` files out of `data/` first.
